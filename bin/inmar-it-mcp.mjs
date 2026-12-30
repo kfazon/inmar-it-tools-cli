@@ -31,7 +31,13 @@ const TOOLS = [
           type: 'string',
           minLength: 3,
           maxLength: 190,
-          description: 'Public business domain or e-mail address (e.g. "inmar.hr"). Private/local domains are blocked.',
+          description: 'Public business domain or e-mail address (e.g. "inmar.hr" or "info@company.com"). Private/local domains are blocked.',
+        },
+        lang: {
+          type: 'string',
+          enum: ['en', 'hr'],
+          default: 'en',
+          description: 'Output language: "en" (default) or "hr".',
         },
       },
       required: ['domain'],
@@ -70,9 +76,9 @@ const TOOLS = [
       properties: {
         area_m2: { type: 'number', minimum: 20, maximum: 10000 },
         floors: { type: 'integer', minimum: 1, maximum: 10, default: 1 },
-        walls: { type: 'string', enum: ['otvoreno', 'knauf', 'cigla', 'beton'], default: 'cigla' },
+        walls: { type: 'string', enum: ['open', 'drywall', 'brick', 'concrete'], default: 'brick', description: 'Wall attenuation material: open, drywall, brick, or concrete.' },
         devices: { type: 'integer', minimum: 1, maximum: 500, default: 25 },
-        space_type: { type: 'string', enum: ['ured', 'trgovina', 'ugostiteljstvo', 'skladiste'], default: 'ured' },
+        space_type: { type: 'string', enum: ['office', 'retail', 'hospitality', 'warehouse'], default: 'office' },
         isp_only: { type: 'boolean', default: true },
         pos_wifi: { type: 'boolean', default: true },
         guests_shared: { type: 'boolean', default: true },
@@ -161,7 +167,7 @@ async function handleRequest(req) {
             Accept: 'application/json, text/event-stream',
             'User-Agent': `inmar-it-mcp/${VERSION} (+https://github.com/kfazon/inmar-it-tools-cli)`,
           },
-          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }),
+          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: { lang: 'en', ...args } } }),
         });
         const data = await res.json();
         if (data?.result) return send({ jsonrpc: '2.0', id, result: data.result });

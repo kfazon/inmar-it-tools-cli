@@ -17,7 +17,7 @@ jobs:
           node --check bin/inmar-it-tools.mjs
           node --check bin/inmar-it-mcp.mjs
           node bin/inmar-it-tools.mjs backup-rto --users 10 --data-gb 1000 --speed-mbps 100 --json
-          node bin/inmar-it-tools.mjs wifi-plan --area 180 --floors 2 --walls beton --devices 30 --json
+          node bin/inmar-it-tools.mjs wifi-plan --area 180 --floors 2 --walls concrete --devices 30 --space office --json
           node bin/inmar-it-tools.mjs maintenance-nis2 --users 12 --servers 1 --remote rdp --sector supply_chain --json
       - name: Verify stdio MCP initialize & tools/list
         run: |

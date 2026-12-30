@@ -5,7 +5,7 @@
  * Commands:
  *   inmar-it-tools check-email <domain> [--show-fixes] [--fail-under <0-100>] [--json]
  *   inmar-it-tools backup-rto --users 10 --data-gb 1000 [--speed-mbps 100] [--hourly-eur 22] [--json]
- *   inmar-it-tools wifi-plan --area 180 [--floors 1] [--walls cigla] [--devices 25] [--json]
+ *   inmar-it-tools wifi-plan --area 180 [--floors 1] [--walls brick] [--devices 25] [--space office] [--json]
  *   inmar-it-tools maintenance-nis2 --users 10 [--servers 1] [--sites 1] [--remote vpn|rdp|none] [--sector standard|supply_chain|regulated] [--json]
  */
 
@@ -43,11 +43,26 @@ export function calcBackupRto(opts = {}) {
   let rec;
   if (risk >= 60 && users >= 6) {
     const pkg = users > 15 ? 'kontinuitet-veci-opseg' : 'kontinuitet-team';
-    rec = { service: 'odrzavanje', package: pkg, title: users > 15 ? 'Veći opseg (održavanje + 3-2-1 backup)' : 'Kontinuitet Team (održavanje + 3-2-1 backup)', price: users > 15 ? 'od 650 €/mj.' : 'od 490 €/mj.' };
+    rec = {
+      service: 'odrzavanje',
+      package: pkg,
+      title: users > 15 ? 'Extended Scope (Managed IT + 3-2-1 Backup)' : 'Continuity Team (Managed IT + 3-2-1 Backup)',
+      price: users > 15 ? 'from €650/mo' : 'from €490/mo',
+    };
   } else if (!hasOffsite || !hasMonitor || !hasRestoreTest) {
-    rec = { service: 'backup', package: 'idea-backup-nadzor', title: '3-2-1 backup i 24h nadzor kopija', price: 'od 79 €/mj. (postavljanje od 290 €)' };
+    rec = {
+      service: 'backup',
+      package: 'idea-backup-nadzor',
+      title: '3-2-1 Backup & 24h Monitoring',
+      price: 'from €79/mo (setup from €290)',
+    };
   } else {
-    rec = { service: 'it-pregled', package: 'provjera-poslovnog-it-a', title: 'Provjera poslovnog IT-a i SHA-256 test povrata', price: '390 €' };
+    rec = {
+      service: 'it-pregled',
+      package: 'provjera-poslovnog-it-a',
+      title: 'Business IT Entry Audit & SHA-256 Restore Verification',
+      price: '€390',
+    };
   }
   rec.contact_url = `https://inmar.hr/kontakt/?usluga=${rec.service}&paket=${rec.package}`;
 
@@ -69,17 +84,19 @@ export function calcBackupRto(opts = {}) {
 export function planBusinessWifi(opts = {}) {
   const area = Math.max(20, Math.min(10000, Number(opts.area_m2 ?? opts.area ?? 160)));
   const floors = Math.max(1, Math.min(10, Number(opts.floors ?? 1)));
-  const walls = ['otvoreno', 'knauf', 'cigla', 'beton'].includes(opts.walls) ? opts.walls : 'cigla';
+  const rawWalls = String(opts.walls ?? 'brick').toLowerCase();
+  const walls = ['open', 'drywall', 'brick', 'concrete'].includes(rawWalls) ? rawWalls : 'brick';
+  const rawSpace = String(opts.space_type ?? opts.spaceType ?? 'office').toLowerCase();
+  const space = ['office', 'retail', 'hospitality', 'warehouse'].includes(rawSpace) ? rawSpace : 'office';
   const devices = Math.max(1, Math.min(500, Number(opts.devices ?? 25)));
-  const space = ['ured', 'trgovina', 'ugostiteljstvo', 'skladiste'].includes(opts.space_type ?? opts.spaceType) ? (opts.space_type ?? opts.spaceType) : 'ured';
   const ispOnly = opts.isp_only !== undefined ? Boolean(opts.isp_only) : true;
   const posWifi = opts.pos_wifi !== undefined ? Boolean(opts.pos_wifi) : true;
   const guestsShared = opts.guests_shared !== undefined ? Boolean(opts.guests_shared) : true;
   const no4g = opts.no_4g !== undefined ? Boolean(opts.no_4g) : true;
 
-  const cov = { otvoreno: 150, knauf: 110, cigla: 75, beton: 50 }[walls];
+  const cov = { open: 150, drywall: 110, brick: 75, concrete: 50 }[walls];
   const apsByArea = Math.ceil((area / floors) / cov) * floors;
-  const apsByDensity = Math.ceil(devices / (space === 'ugostiteljstvo' ? 28 : 32));
+  const apsByDensity = Math.ceil(devices / (space === 'hospitality' ? 28 : 32));
   const apCount = Math.max(floors, apsByArea, apsByDensity);
 
   const risks = [];
@@ -87,7 +104,7 @@ export function planBusinessWifi(opts = {}) {
   if (posWifi) risks.push('POS/fiscalization on shared Wi-Fi risks checkout drops (recommend wired or dedicated POS VLAN).');
   if (guestsShared) risks.push('Guests/personal phones share LAN with office PCs and POS (security & congestion risk).');
   if (no4g) risks.push('No automatic 4G/LTE failover during ISP outages.');
-  if (walls === 'beton' && apCount >= 2) risks.push('Reinforced concrete severely attenuates 5 GHz — wired PoE APs mandatory (no repeaters).');
+  if (walls === 'concrete' && apCount >= 2) risks.push('Reinforced concrete severely attenuates 5 GHz — wired PoE APs mandatory (no repeaters).');
 
   return {
     ok: true,
@@ -101,8 +118,8 @@ export function planBusinessWifi(opts = {}) {
     recommended_inmar_service: {
       service: 'wifi-pos',
       package: 'wifi-pos-dijagnostika',
-      title: 'Wi-Fi / POS dijagnostika na lokaciji',
-      price: 'od 290 €',
+      title: 'On-Site Business Wi-Fi & POS Diagnostics',
+      price: 'from €290',
       contact_url: 'https://inmar.hr/kontakt/?usluga=wifi-pos&paket=wifi-pos-dijagnostika',
     },
     tool_url: 'https://inmar.hr/alati/planer-poslovnog-wifi-i-pos-mreze/',
@@ -121,20 +138,20 @@ export function estimateMaintenanceNis2(opts = {}) {
   const docs = Boolean(opts.docs ?? false);
 
   let pkgId = 'kontinuitet-team';
-  let pkgName = 'Kontinuitet Team';
+  let pkgName = 'Continuity Team';
   let monthly = 490;
   if (users <= 5 && servers === 0 && sites === 1) {
     pkgId = 'kontinuitet-start';
-    pkgName = 'Kontinuitet Start';
+    pkgName = 'Continuity Start';
     monthly = 290;
   } else if (users > 15 || servers >= 2 || sites >= 2) {
     pkgId = 'kontinuitet-veci-opseg';
-    pkgName = 'Veći opseg (16–25 korisnika / više lokacija)';
+    pkgName = 'Extended Scope (16-25 users / multi-site)';
     monthly = 650;
   }
 
   const nisMap = {
-    regulated: 'Possible direct Croatian ZKS / NIS2 obligation (24h early warning, 72h incident report, 30d final report)',
+    regulated: 'Possible direct EU/Croatian NIS2 (ZKS) obligation (24h early warning, 72h incident report, 30d final report)',
     supply_chain: 'Indirect NIS2 Supply Chain exposure (larger enterprise/public partners request written backup, MFA & access evidence)',
     standard: 'No direct NIS2 registration expected; baseline cyber hygiene recommended',
   };
@@ -148,15 +165,15 @@ export function estimateMaintenanceNis2(opts = {}) {
 
   let secondary;
   if (remote === 'rdp') {
-    secondary = { service: 'pristupi', package: 'idea-zero-trust-vpn', title: 'Siguran rad od kuće (Zero-Trust VPN)', price: 'od 240 €' };
+    secondary = { service: 'pristupi', package: 'idea-zero-trust-vpn', title: 'Secure Remote Work (Zero-Trust VPN)', price: 'from €240' };
   } else if (sector !== 'standard' && gaps.length >= 2) {
-    secondary = { service: 'it-pregled', package: 'idea-kiberneticka-higijena', title: 'Osnovna kibernetička higijena', price: 'od 490 €' };
+    secondary = { service: 'it-pregled', package: 'idea-kiberneticka-higijena', title: 'Baseline Cyber Hygiene Hardening', price: 'from €490' };
   } else {
     secondary = {
       service: 'it-pregled',
       package: users > 10 ? 'prosirena-provjera' : 'provjera-poslovnog-it-a',
-      title: users > 10 ? 'Proširena provjera' : 'Provjera poslovnog IT-a',
-      price: users > 10 ? 'od 590 €' : '390 €',
+      title: users > 10 ? 'Extended Business IT Audit' : 'Business IT Entry Audit',
+      price: users > 10 ? 'from €590' : '€390',
     };
   }
   secondary.contact_url = `https://inmar.hr/kontakt/?usluga=${secondary.service}&paket=${secondary.package}`;
@@ -168,7 +185,7 @@ export function estimateMaintenanceNis2(opts = {}) {
       id: pkgId,
       name: pkgName,
       monthly_from_eur: monthly,
-      price_display: `od ${monthly} €/mj. (bez PDV-a)`,
+      price_display: `from €${monthly}/mo (VAT-exempt final price)`,
       per_user_eur_month: Math.round(monthly / users),
       estimated_annual_savings_vs_internal_it_eur: Math.max(0, (2200 - monthly) * 12),
       contact_url: `https://inmar.hr/kontakt/?usluga=odrzavanje&paket=${pkgId}`,
@@ -209,7 +226,7 @@ async function runCli() {
 Usage:
   inmar-it-tools check-email <domain> [--show-fixes] [--fail-under <0-100>] [--json]
   inmar-it-tools backup-rto --users 10 --data-gb 1000 [--speed-mbps 100] [--hourly-eur 22] [--json]
-  inmar-it-tools wifi-plan --area 180 [--floors 1] [--walls cigla] [--devices 25] [--json]
+  inmar-it-tools wifi-plan --area 180 [--floors 1] [--walls open|drywall|brick|concrete] [--devices 25] [--space office|retail|hospitality|warehouse] [--json]
   inmar-it-tools maintenance-nis2 --users 10 [--servers 1] [--sites 1] [--remote vpn|rdp|none] [--sector standard|supply_chain|regulated] [--json]
 `);
     process.exit(0);
@@ -232,7 +249,7 @@ Usage:
         Accept: 'application/json',
         'User-Agent': 'inmar-it-tools-cli/1.0.0 (+https://github.com/kfazon/inmar-it-tools-cli)',
       },
-      body: JSON.stringify({ domain, mode: 'email' }),
+      body: JSON.stringify({ domain, mode: 'email', lang: 'en' }),
     });
     const data = await res.json();
     if (!res.ok || !data.ok) {
@@ -260,7 +277,7 @@ Usage:
         }
       }
       console.log(`\nInteractive report: ${data.tool_url}`);
-      if (data.cta?.title) console.log(`Suggested INMAR service: ${data.cta.title} (${data.cta.price}) -> ${data.cta.contact_url}\n`);
+      if (data.cta?.title) console.log(`Suggested remediation: ${data.cta.title} (${data.cta.price}) -> ${data.cta.contact_url}\n`);
     }
     const minScore = Number(flags['fail-under'] || 0);
     if (minScore > 0 && Number(data.score) < minScore) {
@@ -282,7 +299,7 @@ Usage:
       has_immutable: flags.immutable,
       has_ups: flags.ups,
     });
-    console.log(asJson ? JSON.stringify(out, null, 2) : `3-2-1 Storage: ${out.recommended_321_storage_gb} GB | Cloud RTO: ${out.cloud_rto_hours} h (Local NAS: ${out.local_nas_rto_hours} h) | 1-Day Downtime Cost: ~${out.one_day_downtime_cost_eur} EUR | Risk: ${out.risk_score}/100 | Service: ${out.recommended_inmar_service.title} (${out.recommended_inmar_service.price})`);
+    console.log(asJson ? JSON.stringify(out, null, 2) : `3-2-1 Storage: ${out.recommended_321_storage_gb} GB | Cloud RTO: ${out.cloud_rto_hours} h (Local NAS: ${out.local_nas_rto_hours} h) | 1-Day Downtime Cost: ~€${out.one_day_downtime_cost_eur} | Risk: ${out.risk_score}/100 | Service: ${out.recommended_inmar_service.title} (${out.recommended_inmar_service.price})`);
     return;
   }
 

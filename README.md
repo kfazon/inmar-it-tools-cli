@@ -71,7 +71,7 @@ node bin/inmar-it-tools.mjs check-email your-company.hr --fail-under 80
 node bin/inmar-it-tools.mjs backup-rto --users 10 --data-gb 1200 --speed-mbps 100
 
 # Plan office/shop/warehouse Wi-Fi & POS network
-node bin/inmar-it-tools.mjs wifi-plan --area 200 --floors 2 --walls beton --devices 35
+node bin/inmar-it-tools.mjs wifi-plan --area 200 --floors 2 --walls concrete --devices 35 --space office
 
 # Estimate SMB IT maintenance & Croatian ZKS/NIS2 readiness
 node bin/inmar-it-tools.mjs maintenance-nis2 --users 12 --servers 1 --remote rdp --sector supply_chain
@@ -99,7 +99,7 @@ jobs:
       - name: Check SPF, DKIM, DMARC & Blacklist
         uses: kfazon/inmar-it-tools-cli@main
         with:
-          domain: 'your-company.hr'
+          domain: 'your-company.com'
           fail-under: '80'
           show-fixes: 'true'
 ```
