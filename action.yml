@@ -1,0 +1,45 @@
+name: 'INMAR Business E-mail Security Check'
+description: 'Passive DNS audit of business e-mail security (MX, SPF 10-lookup limit, DKIM, DMARC, Spamhaus ZEN RBL, MTA-STS) with optional score gate.'
+author: 'INMAR d.o.o.'
+branding:
+  icon: 'shield'
+  color: 'green'
+
+inputs:
+  domain:
+    description: 'Public business domain to audit (e.g. "example.hr").'
+    required: true
+  fail-under:
+    description: 'Optional minimum score (0-100); fails workflow if e-mail security score is below this threshold.'
+    required: false
+    default: '0'
+  show-fixes:
+    description: 'Print copy-paste SPF/DMARC DNS TXT suggestions (true/false).'
+    required: false
+    default: 'true'
+
+outputs:
+  score:
+    description: 'Overall e-mail security score (0-100).'
+    value: ${{ steps.check.outputs.score }}
+  grade:
+    description: 'Letter grade (A-F).'
+    value: ${{ steps.check.outputs.grade }}
+  issues-count:
+    description: 'Number of detected e-mail security issues.'
+    value: ${{ steps.check.outputs.issues_count }}
+
+runs:
+  using: 'composite'
+  steps:
+    - id: check
+      shell: bash
+      run: |
+        ARGS=("check-email" "${{ inputs.domain }}")
+        if [ "${{ inputs.show-fixes }}" = "true" ]; then
+          ARGS+=("--show-fixes")
+        fi
+        if [ "${{ inputs.fail-under }}" != "0" ] && [ -n "${{ inputs.fail-under }}" ]; then
+          ARGS+=("--fail-under" "${{ inputs.fail-under }}")
+        fi
+        node "${{ github.action_path }}/bin/inmar-it-tools.mjs" "${ARGS[@]}" --github-output

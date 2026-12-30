@@ -1,0 +1,13 @@
+# Smithery configuration for INMAR Business IT Tools MCP Server
+runtime: "container"
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    properties: {}
+  commandFunction: |-
+    () => ({
+      command: 'node',
+      args: ['bin/inmar-it-mcp.mjs'],
+      env: {}
+    })

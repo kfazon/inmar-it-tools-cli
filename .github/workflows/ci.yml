@@ -1,0 +1,44 @@
+name: CI Self-Test
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Verify CLI local calculators & syntax
+        run: |
+          node --check bin/inmar-it-tools.mjs
+          node --check bin/inmar-it-mcp.mjs
+          node bin/inmar-it-tools.mjs backup-rto --users 10 --data-gb 1000 --speed-mbps 100 --json
+          node bin/inmar-it-tools.mjs wifi-plan --area 180 --floors 2 --walls beton --devices 30 --json
+          node bin/inmar-it-tools.mjs maintenance-nis2 --users 12 --servers 1 --remote rdp --sector supply_chain --json
+      - name: Verify stdio MCP initialize & tools/list
+        run: |
+          node -e '
+            import { spawn } from "node:child_process";
+            const p = spawn("node", ["bin/inmar-it-mcp.mjs"], { stdio: ["pipe", "pipe", "inherit"] });
+            let buf = "";
+            p.stdout.on("data", (d) => {
+              buf += d.toString();
+              const lines = buf.split("\n").filter(Boolean);
+              if (lines.length >= 2) {
+                const init = JSON.parse(lines[0]);
+                const list = JSON.parse(lines[1]);
+                if (init.result.serverInfo.name !== "inmar-business-it-tools") process.exit(1);
+                if (list.result.tools.length !== 4) process.exit(1);
+                console.log("STDIO MCP PASS:", list.result.tools.map((t) => t.name).join(", "));
+                p.kill();
+                process.exit(0);
+              }
+            });
+            p.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "ci", version: "1.0" } } }) + "\n");
+            p.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} }) + "\n");
+            setTimeout(() => process.exit(1), 5000);
+          '

@@ -1,0 +1,37 @@
+{
+  "name": "inmar-it-tools-cli",
+  "version": "1.0.0",
+  "description": "Zero-dependency MCP Server (Remote Streamable HTTP + Local stdio), CLI & GitHub Action for SMB business IT checks: e-mail authentication (MX/SPF lookup limit/DKIM/DMARC/Spamhaus RBL/MTA-STS), 3-2-1 backup RTO & downtime cost, office/POS Wi-Fi planning, and Croatian ZKS/NIS2 IT maintenance estimates.",
+  "type": "module",
+  "bin": {
+    "inmar-it-tools": "./bin/inmar-it-tools.mjs",
+    "inmar-it-mcp": "./bin/inmar-it-mcp.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "ai-agents",
+    "spf",
+    "dkim",
+    "dmarc",
+    "email-security",
+    "backup",
+    "rto",
+    "wifi-planner",
+    "nis2",
+    "cybersecurity",
+    "smb-it",
+    "cli",
+    "github-action"
+  ],
+  "homepage": "https://inmar.hr/alati/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kfazon/inmar-it-tools-cli.git"
+  },
+  "license": "MIT"
+}
